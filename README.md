@@ -45,6 +45,12 @@
 2. Steamの起動オプションに行を貼っていた場合は、その行を消します。
 3. モデルや設定も要らなければ、`%USERPROFILE%\ExtraVoice` のフォルダーを消します。
 
+## 声を選ぶ
+
+30種の声と、どの話し手をどの声が読むかの表は、[声の一覧と、割り当ての変え方](docs/voices.md)にあります。割り当ては `voices.bat` で変えられます。
+
+ストーリーの語り手をClaudeにしている場合は、[登場人物の声を年齢に合わせてもらう方法](docs/storyteller-voices.md)もあります（ゲーム内では未確認）。
+
 くわしい使い方：[中継](gu-voice-bridge/README.md)、[読み辞書](gu-voice-bridge/dict/DICT_README.md)、[音声エンジン](voice-engine/README.md)（ほかのソフトから使う方法も）
 
 ## プライバシー

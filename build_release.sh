@@ -18,7 +18,7 @@ top=build/zip/gu-extra-voice-$bridge; e=$top/voice-engine-$engine; mkdir -p "$e"
 cp -r voice-engine/. "$e"; rm -r "$e/src"
 cp "$ENGINE_EXE" "$e/"; cp licenses/irodori-cpu-Apache-2.0.txt "$e/irodori-cpu-LICENSE.txt"
 cp -r gu-voice-bridge "$top/gu-voice-bridge-$bridge"
-cp -r install.bat uninstall.bat README.md LICENSE THIRD_PARTY_NOTICES.md licenses "$top/"
+cp -r install.bat uninstall.bat README.md LICENSE THIRD_PARTY_NOTICES.md licenses docs "$top/"
 sed -i "s#(gu-voice-bridge/#(gu-voice-bridge-$bridge/#g; s#(voice-engine/#(voice-engine-$engine/#g" "$top/README.md"
 (cd build/zip && zip -qr "../../dist/gu-extra-voice-$bridge.zip" .)
 sha256sum dist/*.zip
