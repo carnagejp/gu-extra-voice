@@ -1,0 +1,9 @@
+dist/
+build/
+*.exe
+*.gguf.part
+pdd2.gguf
+mf.gguf
+my_dict.tsv
+my_voices.tsv
+__pycache__/

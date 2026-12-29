@@ -1,0 +1,178 @@
+diff --git a/src/cores.cpp b/src/cores.cpp
+index c6a6904..1e3d195 100644
+--- a/src/cores.cpp
++++ b/src/cores.cpp
+@@ -13,6 +13,11 @@
+ #include <sched.h>
+ #elif defined(__APPLE__)
+ #include <sys/sysctl.h>
++#elif defined(_WIN32)
++#define WIN32_LEAN_AND_MEAN
++#define NOMINMAX
++#include <windows.h>
++#include <vector>
+ #endif
+ 
+ namespace irodori {
+@@ -87,6 +92,20 @@ int default_threads(std::string & why) {
+         why = std::to_string(n) + " physical cores";
+         return n;
+     }
++#endif
++#if defined(_WIN32)
++    DWORD bytes = 0;
++    GetLogicalProcessorInformation(nullptr, &bytes);
++    std::vector<SYSTEM_LOGICAL_PROCESSOR_INFORMATION> info(bytes / sizeof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION) + 1);
++    bytes = (DWORD) (info.size() * sizeof info[0]);
++    if (GetLogicalProcessorInformation(info.data(), &bytes)) {
++        int cores = 0;
++        for (size_t i = 0; i < bytes / sizeof info[0]; i++) cores += info[i].Relationship == RelationProcessorCore;
++        if (cores > 0) {
++            why = std::to_string(cores) + " physical cores";
++            return cores;
++        }
++    }
+ #endif
+     const unsigned n_any = std::thread::hardware_concurrency();
+     why = std::to_string(std::max(1u, n_any)) + " CPUs, their cores unknown";
+diff --git a/src/gguf.cpp b/src/gguf.cpp
+index f987083..5342a78 100644
+--- a/src/gguf.cpp
++++ b/src/gguf.cpp
+@@ -3,19 +3,31 @@
+ #include <cstring>
+ #include <stdexcept>
+ 
++#if defined(_WIN32)
++#define WIN32_LEAN_AND_MEAN
++#define NOMINMAX
++#include <windows.h>
++#else
+ #include <fcntl.h>
+ #include <sys/mman.h>
+ #include <sys/stat.h>
+ #include <unistd.h>
++#endif
+ 
+ namespace irodori {
+ 
+ namespace {
+ 
++#if defined(_WIN32)
++void unmap(void * p, size_t) { UnmapViewOfFile(p); }
++#else
++void unmap(void * p, size_t n) { munmap(p, n); }
++
+ uintptr_t page_size() {
+     static const uintptr_t page = (uintptr_t) sysconf(_SC_PAGESIZE);
+     return page;
+ }
++#endif
+ 
+ enum : uint32_t {
+     kU8 = 0, kI8, kU16, kI16, kU32, kI32, kF32, kBool, kString, kArray, kU64, kI64, kF64,
+@@ -155,6 +167,23 @@ const Q8Block * Tensor::q8_0() const {
+ }
+ 
+ Gguf::Gguf(const std::string & path) : path_(path) {
++#if defined(_WIN32)
++    // The program's manifest makes the ANSI code page UTF-8, so a path is passed as it is.
++    const HANDLE file = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
++    if (file == INVALID_HANDLE_VALUE) throw std::runtime_error("cannot open " + path);
++    LARGE_INTEGER bytes;
++    if (!GetFileSizeEx(file, &bytes) || bytes.QuadPart <= 0) {
++        CloseHandle(file);
++        throw std::runtime_error(path + " is not a file with something in it");
++    }
++    size_ = (size_t) bytes.QuadPart;
++    const HANDLE mapping = CreateFileMappingA(file, nullptr, PAGE_READONLY, 0, 0, nullptr);
++    CloseHandle(file);
++    if (!mapping) throw std::runtime_error("cannot map " + path);
++    map_ = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
++    CloseHandle(mapping);
++    if (!map_) throw std::runtime_error("cannot map " + path);
++#else
+     const int fd = open(path.c_str(), O_RDONLY);
+     if (fd < 0) throw std::runtime_error("cannot open " + path);
+     struct stat st;
+@@ -169,10 +198,11 @@ Gguf::Gguf(const std::string & path) : path_(path) {
+         map_ = nullptr;
+         throw std::runtime_error("cannot map " + path);
+     }
++#endif
+     try {
+         parse();
+     } catch (...) {
+-        munmap(map_, size_);
++        unmap(map_, size_);
+         map_ = nullptr;
+         throw;
+     }
+@@ -237,9 +267,19 @@ void Gguf::parse() {
+ }
+ 
+ Gguf::~Gguf() {
+-    if (map_) munmap(map_, size_);
++    if (map_) unmap(map_, size_);
++}
++
++#if defined(_WIN32)
++void Gguf::release(const Tensor & t) const {
++    // VirtualUnlock on pages that are not locked takes them out of the working set; the file gives them back on demand.
++    VirtualUnlock(const_cast<void *>(static_cast<const void *>(t.data)), t.bytes);
+ }
+ 
++void Gguf::prefetch(const void *, size_t) const {}
++
++void Gguf::read_rows_only(const Tensor &) const {}
++#else
+ void Gguf::release(const Tensor & t) const {
+     // The pages of a private read-only file mapping are dropped and read from the file again on the next access. Kept,
+     // they raised the worker's peak resident memory to 4.33 GiB with a model file of 1.92 GB (development machine,
+@@ -270,6 +310,8 @@ void Gguf::read_rows_only(const Tensor & t) const {
+     if (madvise((void *) begin, end - begin, MADV_RANDOM) != 0) throw std::runtime_error("cannot advise the pages of " + t.name);
+ }
+ 
++#endif
++
+ const Tensor & Gguf::tensor(const std::string & name) const {
+     const auto it = tensors_.find(name);
+     if (it == tensors_.end()) throw std::runtime_error(path_ + " has no tensor " + name);
+diff --git a/src/kernels/avx512-attention-bf16.h b/src/kernels/avx512-attention-bf16.h
+index 19645ad..0eb7396 100644
+--- a/src/kernels/avx512-attention-bf16.h
++++ b/src/kernels/avx512-attention-bf16.h
+@@ -8,9 +8,15 @@ namespace irodori::avx512 {
+ 
+ // Keys: per block of 32 keys and pair of dimensions p, 32 words (key i's (d 2p, d 2p+1)), so that a query's pair
+ // broadcast meets 16 keys a vdpbf16ps. Values: per pair of keys and dimension d, the word (v[2j][d], v[2j+1][d]).
+-inline thread_local std::vector<uint32_t> t_ab_keys, t_ab_kt, t_ab_vt;
+-inline thread_local std::vector<float> t_ab_s;
+-inline thread_local std::vector<uint32_t> t_ab_e;
++// GCC for Windows defines the init function of an inline thread_local in every file that uses it, which does not link.
++#if defined(_WIN32)
++#define IRODORI_AB_SCRATCH static thread_local
++#else
++#define IRODORI_AB_SCRATCH inline thread_local
++#endif
++IRODORI_AB_SCRATCH std::vector<uint32_t> t_ab_keys, t_ab_kt, t_ab_vt;
++IRODORI_AB_SCRATCH std::vector<float> t_ab_s;
++IRODORI_AB_SCRATCH std::vector<uint32_t> t_ab_e;
+ 
+ template <class Dot> inline __m512i bf16_words(const float * x, __m512 scale) {
+     const __m512 lo = _mm512_mul_ps(_mm512_loadu_ps(x), scale), hi = _mm512_mul_ps(_mm512_loadu_ps(x + 16), scale);
+diff --git a/src/pages.cpp b/src/pages.cpp
+index 7ab42b0..e9b2b14 100644
+--- a/src/pages.cpp
++++ b/src/pages.cpp
+@@ -3,8 +3,10 @@
+ #include <cstdint>
+ #include <new>
+ 
++#if !defined(_WIN32)
+ #include <sys/mman.h>
+ #include <unistd.h>
++#endif
+ 
+ namespace irodori {
+ #ifdef MADV_HUGEPAGE

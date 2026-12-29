@@ -1,0 +1,21 @@
+﻿# 音声エンジンの設定。変えるのは %USERPROFILE%\ExtraVoice\engine_settings.txt のほうです
+# （settings.bat で開けます。最初の起動のときに、この内容で作られます。版を新しくしても残ります）。
+# 変えたら、stop.bat のあとに start.bat を開くと反映されます。
+
+# ノーマルの声の作り方: quick=速さ優先（無線などに加工する声向き）、fine=音質優先（加工せずに聴かせる声向き）
+default=quick
+
+# 使うCPUの数。増やすと速くなり、減らすとゲームが軽くなる
+threads=4
+
+# この分数のあいだ、どのソフトからも使われなければ自動で止まる。0 なら止まらない
+idle-minutes=10
+
+# ほかのソフトと番号がぶつかるときに変える（変えたら、ゲーム用の中継の switch_on.bat をもう一度実行する）
+port=50031
+
+# 「クリア」も使うときは、下の行の先頭の # を外す（モデルがもう1つ、約1.6GB必要。メモリも余分に使う）
+# clear-model=models\mf.gguf
+
+# モデル（約1.7GB）を別のドライブに置くときは、先頭の # を外して場所を書く
+# model=D:\ExtraVoiceModels\pdd2.gguf

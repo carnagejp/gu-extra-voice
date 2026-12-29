@@ -1,0 +1,31 @@
+# 番号	名前	見本	見本(速さ優先で別のものを使うとき)	見本(クリア)	性別	年齢の目安	何人目	前の名前	話す速さ
+1	F20A	f20a.voice.gguf		f20a-clear.voice.gguf	female	20	A	女性1	
+2	F25A	f25a.voice.gguf		f25a-clear.voice.gguf	female	25	A	女性2	
+3	F30A	f30a.voice.gguf		f30a-clear.voice.gguf	female	30	A	女性3	
+4	F50A	f50a.voice.gguf		f50a-clear.voice.gguf	female	50	A	女性4	1.05
+5	F70A	f70a.voice.gguf		f70a-clear.voice.gguf	female	70	A	女性5	1.07
+6	M20A	m20a.voice.gguf		m20a-clear.voice.gguf	male	20	A	男性1	
+7	M25A	m25a.voice.gguf		m25a-clear.voice.gguf	male	25	A	男性2	
+8	M30A	m30a.voice.gguf		m30a-clear.voice.gguf	male	30	A	男性3	
+9	M50A	m50a.voice.gguf		m50a-clear.voice.gguf	male	50	A	男性4	1.08
+10	M70A	m70a.voice.gguf		m70a-clear.voice.gguf	male	70	A	男性5	1.07
+101	F20B	f20b.voice.gguf		f20b-clear.voice.gguf	female	20	B	女性1B	
+102	F25B	f25b.voice.gguf		f25b-clear.voice.gguf	female	25	B	女性2B	
+103	F30B	f30b.voice.gguf		f30b-clear.voice.gguf	female	30	B	女性3B	
+104	F50B	f50b.voice.gguf		f50b-clear.voice.gguf	female	50	B	女性4B	
+105	F70B	f70b.voice.gguf		f70b-clear.voice.gguf	female	70	B	女性5B	1.07
+106	M20B	m20b.voice.gguf		m20b-clear.voice.gguf	male	20	B	男性1B	
+107	M25B	m25b.voice.gguf		m25b-clear.voice.gguf	male	25	B	男性2B	
+108	M30B	m30b.voice.gguf		m30b-clear.voice.gguf	male	30	B	男性3B	
+109	M50B	m50b.voice.gguf		m50b-clear.voice.gguf	male	50	B	男性4B	1.16
+110	M70B	m70b.voice.gguf		m70b-clear.voice.gguf	male	70	B	男性5B	1.1
+201	F20C	f20c.voice.gguf		f20c-clear.voice.gguf	female	20	C	女性1C	
+202	F25C	f25c.voice.gguf		f25c-clear.voice.gguf	female	25	C	女性2C	1.05
+203	F30C	f30c.voice.gguf		f30c-clear.voice.gguf	female	30	C	女性3C	
+204	F50C	f50c.voice.gguf		f50c-clear.voice.gguf	female	50	C	女性4C	1.03
+205	F70C	f70c.voice.gguf		f70c-clear.voice.gguf	female	70	C	女性5C	
+206	M20C	m20c.voice.gguf		m20c-clear.voice.gguf	male	20	C	男性1C	
+207	M25C	m25c.voice.gguf		m25c-clear.voice.gguf	male	25	C	男性2C	
+208	M30C	m30c.voice.gguf		m30c-clear.voice.gguf	male	30	C	男性3C	
+209	M50C	m50c.voice.gguf		m50c-clear.voice.gguf	male	50	C	男性4C	
+210	M70C	m70c.voice.gguf		m70c-clear.voice.gguf	male	70	C	男性5C	1.17
