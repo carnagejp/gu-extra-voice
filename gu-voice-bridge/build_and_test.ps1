@@ -11,6 +11,8 @@ $out = Join-Path $user 'build'; [void][IO.Directory]::CreateDirectory($out)
 $mine = Join-Path $out 'gu_voice.exe'; if (Test-Path -LiteralPath $mine) { Remove-Item -LiteralPath $mine }
 & $csc /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 /nowarn:414 /r:System.Web.Extensions.dll "/out:$mine" "$PSScriptRoot\relay_voicevox.cs"
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $mine)) { Stop-With '組み立てに失敗しました。' }
+& $csc /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 "/out:$user\gu_start.exe" "$PSScriptRoot\gu_start.cs"
+if ($LASTEXITCODE -ne 0) { Stop-With '付け直しの道具を組み立てられませんでした。' }
 $real = "$v\gu_voice.exe"; if ((Get-Kind $real) -ne '付属') { $real = "$v\gu_voice_engine.exe" }
 Copy-Item -LiteralPath $real (Join-Path $out 'gu_voice_engine.exe') -Force
 Get-ChildItem -LiteralPath $v -Filter *.dll | ForEach-Object { Copy-Item -LiteralPath $_.FullName $out -Force }

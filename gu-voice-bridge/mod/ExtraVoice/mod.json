@@ -1,0 +1,10 @@
+{
+ "id": "extra-voice",
+ "name": "エキストラボイス",
+ "version": "0.7.1",
+ "author": "かるねじ",
+ "description": "日本語のセリフを自作の音声エンジンで読みます。ONで自作の声、OFFでゲーム付属の声になります。音声エンジンは別に導入が必要です。",
+ "format": 2,
+ "game_version": "1.1.0",
+ "enabled": true
+}

@@ -43,4 +43,4 @@ F（女性）か M（男性）、年代、同じ年代の何人目かを並べ�
 - 合成の処理: irodori-cpu（Apache-2.0、全文は `irodori-cpu-LICENSE.txt`）。Windowsで動くよう変更しています。
 - モデル: Irodori-TTS v5 系（MIT）。本人の同意のないなりすましと、偽情報に使うことは禁止されています。
 - 付属の30種の声: 上のモデルに、年代や声質の説明文を渡して作った合成音声です。実在の人の録音は使っていません。
-- そのほかの表記は、zipの一番上の `THIRD_PARTY_NOTICES.md` にあります。
+- そのほかの表記は、配布用zipの `THIRD_PARTY_NOTICES.md` にあります。

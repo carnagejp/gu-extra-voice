@@ -22,7 +22,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 
 [assembly: AssemblyTitle("gu_voice relay (VOICEVOX prototype)")]
-[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.7.1.0")]
 
 static class Relay
 {
@@ -56,6 +56,7 @@ static class Relay
                 if (k == "voices") voices = v;
                 if (k == "myvoices") Vox.Mine = v;
                 if (k == "lines") Roles.List = v;
+                if (k == "profile") Switch.Profile = v;
                 if (k == "url") Vox.Url = v.TrimEnd('/');
                 if (k == "engine") Vox.Exe = v;
                 if (k == "split") split = v != "0";
@@ -82,7 +83,7 @@ static class Relay
         TieToThis(p);
 
         toEngine = p.StandardInput.BaseStream;
-        Note("start 0.6 pid " + Process.GetCurrentProcess().Id + " " + Environment.CommandLine);
+        Note("start 0.7.1 pid " + Process.GetCurrentProcess().Id + " " + Environment.CommandLine);
         Vox.Start(voices);
         var speaker = new Thread(delegate() { foreach (byte[] x in lines.GetConsumingEnumerable()) { try { Speak(x); } catch (Exception e) { Note("line: " + e); } } });
         speaker.IsBackground = true; speaker.Start();
@@ -176,14 +177,15 @@ static class Relay
         if (saveWav) { wav = now.ToString("yyyyMMdd_HHmmss_fff") + "_" + id + ".wav"; string at = Path.Combine(dir, "wav", wav); Log(delegate { wavs[id] = at; }); }
         var mine = new Turn { Id = id }; turn = mine;
         string by = null, part = Roles.Of(f); int parts = 0;
-        if (f[2] == "ja" && !raw)
+        bool on = Switch.On();
+        if (f[2] == "ja" && !raw && on)
         {
             List<string> cut = split ? Pieces.Cut(read) : new List<string> { read };
             parts = cut.Count; try { by = Vox.Speak(id, f, part, cut); } catch (Exception e) { Note("voice_engine: " + e); }
         }
         if (by == null)
         {
-            by = "付属";
+            by = on ? "付属" : "付属（OFF）";
             List<byte[]> pieces = Pieces.Of(said, split); parts = pieces.Count;
             foreach (byte[] x in pieces) ToEngine(x);
             if (!raw) mine.Done.WaitOne(60000);
@@ -230,7 +232,7 @@ static class Relay
 
         public static void Start(string voices)
         {
-            file = voices; Wake();
+            file = voices; if (Switch.On()) Wake();
             var t = new Thread(delegate()
             {
                 while (true)
@@ -310,7 +312,7 @@ static class Relay
             var tables = own ? new[] { mine, map } : new[] { map };
             string any = f[3].Length > 0 ? f[3].Substring(0, 1) : ""; string[] r;
             var keys = new List<string[]> { new[] { v + "#" + part, v + "@" + f[6], v } };
-            if (part == "船内") keys[0] = new[] { v + "#" + part, v + "@" + f[6] }; // a row for F1 alone means the persons with that voice
+            if (part == "船内") keys[0] = new[] { v + "#" + part, "F1#" + part, v + "@" + f[6] }; // a row for F1 alone means the persons with that voice
             keys.Add(new[] { f[3] + "#" + part, f[3] });
             foreach (string[] some in keys) foreach (var m in tables) foreach (string k in some) if (m.TryGetValue(k, out r)) return r;
             foreach (var m in tables) if (m.TryGetValue(any, out r)) return r;
@@ -422,6 +424,39 @@ static class Relay
         }
     }
 
+    // The game's Mods menu is the switch: a mod without contents (id extra-voice) stands there, and the game writes the player's
+    // choice into Saved/Mods/profile.json. Read again whenever the file changes. No file, no entry or an unknown form is ON.
+    static class Switch
+    {
+        public static string Profile = ""; static string stamp = ""; static bool on = true; static readonly object gate = new object();
+
+        public static bool On()
+        {
+            lock (gate)
+            {
+                try
+                {
+                    string now = Profile != "" && File.Exists(Profile) ? File.GetLastWriteTimeUtc(Profile).Ticks.ToString() : "-";
+                    if (now == stamp) return on;
+                    bool next = true;
+                    if (now != "-")
+                    {
+                        string t; using (var s = new FileStream(Profile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var r = new StreamReader(s)) t = r.ReadToEnd();
+                        var all = new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(t) as Dictionary<string, object>;
+                        object mods, one, flag;
+                        if (all != null && all.TryGetValue("mods", out mods) && mods is Dictionary<string, object>
+                            && ((Dictionary<string, object>)mods).TryGetValue("extra-voice", out one) && one is Dictionary<string, object>
+                            && ((Dictionary<string, object>)one).TryGetValue("enabled", out flag) && flag is bool) next = (bool)flag;
+                    }
+                    if (stamp == "" || next != on) Note("Mods menu: " + (next ? "ON" : "OFF"));
+                    on = next; stamp = now;
+                }
+                catch { } // being written: as before until the next line
+                return on;
+            }
+        }
+    }
+
     // Who may be speaking. The game tells only its own voice (12 of them, shared by many persons), never a name; its seed is
     // new for every line. But the lines that are not part of a story are fixed ones, and they tell the part: the ship itself
     // (船内), a station (管制: docking, warnings, its missions), a passing ship (通信). Everything else is a person of the
@@ -446,7 +481,8 @@ static class Relay
             catch { }
             string t = f[10].Trim();
             // The ship's own voice has one voice and one speed, which persons may have too; its reports are one short sentence.
-            bool ship = f[3] == "F1" && (f[4] == "-" || f[4] == "F1") && f[6] == "1.05";
+            // The voice was F1 up to game 1.0 and is F5 since 1.1. Both are looked up under F1#船内.
+            bool ship = (f[3] == "F1" || f[3] == "F5") && (f[4] == "-" || f[4] == f[3]) && f[6] == "1.05";
             foreach (string[] x in rows) if ((x[0].Trim() == "船内") == ship && t.StartsWith(x[1].Trim(), StringComparison.Ordinal)) return x[0].Trim();
             if (ship && t.Length <= 28 && t.IndexOf('…') < 0 && (t.IndexOf('。') < 0 || t.IndexOf('。') == t.Length - 1)) return "船内";
             return "人物";

@@ -62,6 +62,9 @@ function Find-Engine {
   if (Test-Path -LiteralPath $last) { $x = [IO.File]::ReadAllText($last).Trim(); if ($x -and (Test-Path -LiteralPath $x)) { return $x } }
   Stop-With '音声エンジンが見つかりません。voice-engine のフォルダーをこのフォルダーの隣に置くか、エンジンの start.bat を一度開いてください。何も変えていません。'
 }
+# 目印のMODの置き場所と、ゲームのMod画面で選んだON/OFFの記録（EXTRA_VOICE_PROFILE は試験用）
+function Get-ModDir($v) { Join-Path (Split-Path (Split-Path $v)) 'GalaxyUnwritten\Mods\ExtraVoice' }
+function Get-Profile { if ($env:EXTRA_VOICE_PROFILE) { $env:EXTRA_VOICE_PROFILE } else { Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'GalaxyUnwritten\Saved\Mods\profile.json' } }
 function Get-Url { $n = Get-Value (Join-Path $root 'engine_settings.txt') 'port'; if (-not $n) { $n = '50031' }; "http://127.0.0.1:$n" }
 
 function Get-Kind($p) {

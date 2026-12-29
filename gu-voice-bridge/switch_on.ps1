@@ -44,8 +44,14 @@ try {
     # 前に使っていた読み置換の中継の控えが残っていると、switch_back がそちらへ戻してしまうので、名前を変えて残す
     if (Test-Path -LiteralPath $prev) { Move-Item -LiteralPath $prev "$v\gu_voice_before_bridge_$(Get-Date -Format yyyyMMdd_HHmmss).exe" }
   } elseif ($kind -eq '読み置換') { Copy-Checked $exe $prev }
-  $lines = "dir=$user\log", "dict=$PSScriptRoot\dict\base_dict.tsv", "mydict=$my", "voices=$PSScriptRoot\voices.tsv", "myvoices=$myVoices", "lines=$PSScriptRoot\lines.tsv", "url=$(Get-Url)", "engine=$engine", 'wav=1', 'keep=200'
+  $lines = "dir=$user\log", "dict=$PSScriptRoot\dict\base_dict.tsv", "mydict=$my", "voices=$PSScriptRoot\voices.tsv", "myvoices=$myVoices", "lines=$PSScriptRoot\lines.tsv", "profile=$(Get-Profile)", "url=$(Get-Url)", "engine=$engine", 'wav=1', 'keep=200'
   [IO.File]::WriteAllLines($cfg, [string[]]$lines, $utf8)
   Copy-Checked (Join-Path $user 'build\gu_voice.exe') $exe
 } catch { Stop-With "切り替えの途中で失敗しました: $($_.Exception.Message)`r`nswitch_back.bat で元に戻せます。" }
+# ゲームのMod画面に出す目印のMOD。置けなくても声は切り替わる
+try {
+  $mod = Get-ModDir $v; [void][IO.Directory]::CreateDirectory($mod)
+  foreach ($x in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'mod\ExtraVoice') -File) { Copy-Checked $x.FullName (Join-Path $mod $x.Name) }
+  Write-Host 'ゲームのMod画面の「エキストラボイス」で、ON/OFFを選べます。'
+} catch { Write-Host "Mod画面の目印を置けませんでした（声は使えます）: $($_.Exception.Message)" }
 Write-Host '切り替えました。このままゲームを始めてください。音声エンジンは自動で起動し、使い終わると自動で止まります。'
