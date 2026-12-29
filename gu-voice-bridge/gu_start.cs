@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Text;
 
 [assembly: AssemblyTitle("gu_start")]
-[assembly: AssemblyVersion("0.7.1.0")]
+[assembly: AssemblyVersion("0.7.3.0")]
 
 static class Start
 {

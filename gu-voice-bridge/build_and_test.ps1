@@ -9,7 +9,7 @@ Write-Host '音声エンジンを起動しています。'
 & $engine start; if ($LASTEXITCODE -ne 0) { Stop-With '音声エンジンが起動しません。上の説明か、記録のファイルを見てください。' }
 $out = Join-Path $user 'build'; [void][IO.Directory]::CreateDirectory($out)
 $mine = Join-Path $out 'gu_voice.exe'; if (Test-Path -LiteralPath $mine) { Remove-Item -LiteralPath $mine }
-& $csc /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 /nowarn:414 /r:System.Web.Extensions.dll "/out:$mine" "$PSScriptRoot\relay_voicevox.cs"
+& $csc /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 /nowarn:414 /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll "/out:$mine" "$PSScriptRoot\relay_voicevox.cs" "$PSScriptRoot\invite.cs"
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $mine)) { Stop-With '組み立てに失敗しました。' }
 & $csc /nologo /codepage:65001 /optimize+ /target:winexe /platform:x64 "/out:$user\gu_start.exe" "$PSScriptRoot\gu_start.cs"
 if ($LASTEXITCODE -ne 0) { Stop-With '付け直しの道具を組み立てられませんでした。' }
@@ -17,7 +17,7 @@ $real = "$v\gu_voice.exe"; if ((Get-Kind $real) -ne '付属') { $real = "$v\gu_v
 Copy-Item -LiteralPath $real (Join-Path $out 'gu_voice_engine.exe') -Force
 Get-ChildItem -LiteralPath $v -Filter *.dll | ForEach-Object { Copy-Item -LiteralPath $_.FullName $out -Force }
 $log = Join-Path $out 'log'
-$lines = "dir=$log", "dict=$PSScriptRoot\dict\base_dict.tsv", "mydict=$user\my_dict.tsv", "voices=$PSScriptRoot\voices.tsv", "myvoices=$user\my_voices.tsv", "lines=$PSScriptRoot\lines.tsv", "url=$(Get-Url)", "engine=$engine", 'wav=1', 'keep=20'
+$lines = "dir=$log", "dict=$PSScriptRoot\dict\base_dict.tsv", "mydict=$user\my_dict.tsv", "voices=$PSScriptRoot\voices.tsv", "myvoices=$user\my_voices.tsv", "lines=$PSScriptRoot\lines.tsv", "url=$(Get-Url)", "engine=$engine", 'wav=1', 'keep=20', 'invite=0'
 [IO.File]::WriteAllLines((Join-Path $out 'gu_voice_bridge.cfg'), [string[]]$lines, $utf8)
 try { [Console]::InputEncoding = New-Object Text.UTF8Encoding $false } catch { } # no BOM before the first line
 $si = New-Object Diagnostics.ProcessStartInfo $mine, "--model `"$v`" -t 4"

@@ -44,7 +44,7 @@ try {
     # 前に使っていた読み置換の中継の控えが残っていると、switch_back がそちらへ戻してしまうので、名前を変えて残す
     if (Test-Path -LiteralPath $prev) { Move-Item -LiteralPath $prev "$v\gu_voice_before_bridge_$(Get-Date -Format yyyyMMdd_HHmmss).exe" }
   } elseif ($kind -eq '読み置換') { Copy-Checked $exe $prev }
-  $lines = "dir=$user\log", "dict=$PSScriptRoot\dict\base_dict.tsv", "mydict=$my", "voices=$PSScriptRoot\voices.tsv", "myvoices=$myVoices", "lines=$PSScriptRoot\lines.tsv", "profile=$(Get-Profile)", "url=$(Get-Url)", "engine=$engine", 'wav=1', 'keep=200'
+  $lines = "dir=$user\log", "dict=$PSScriptRoot\dict\base_dict.tsv", "mydict=$my", "voices=$PSScriptRoot\voices.tsv", "myvoices=$myVoices", "lines=$PSScriptRoot\lines.tsv", "profile=$(Get-Profile)", "url=$(Get-Url)", "engine=$engine", 'wav=1', 'keep=200', "invite=$(if ((Get-Value $memo 'invite') -eq '0') { 0 } else { 1 })"
   [IO.File]::WriteAllLines($cfg, [string[]]$lines, $utf8)
   Copy-Checked (Join-Path $user 'build\gu_voice.exe') $exe
 } catch { Stop-With "切り替えの途中で失敗しました: $($_.Exception.Message)`r`nswitch_back.bat で元に戻せます。" }

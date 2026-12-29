@@ -22,9 +22,9 @@ using System.Net;
 using System.Text.RegularExpressions;
 
 [assembly: AssemblyTitle("gu_voice relay (VOICEVOX prototype)")]
-[assembly: AssemblyVersion("0.7.1.0")]
+[assembly: AssemblyVersion("0.7.3.0")]
 
-static class Relay
+static partial class Relay
 {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateJobObject(IntPtr a, string n);
     [DllImport("kernel32.dll")] static extern bool SetInformationJobObject(IntPtr j, int c, IntPtr p, uint n);
@@ -57,6 +57,7 @@ static class Relay
                 if (k == "myvoices") Vox.Mine = v;
                 if (k == "lines") Roles.List = v;
                 if (k == "profile") Switch.Profile = v;
+                if (k == "invite") Invite.Use = v != "0";
                 if (k == "url") Vox.Url = v.TrimEnd('/');
                 if (k == "engine") Vox.Exe = v;
                 if (k == "split") split = v != "0";
@@ -83,8 +84,8 @@ static class Relay
         TieToThis(p);
 
         toEngine = p.StandardInput.BaseStream;
-        Note("start 0.7.1 pid " + Process.GetCurrentProcess().Id + " " + Environment.CommandLine);
-        Vox.Start(voices);
+        Note("start 0.7.3 pid " + Process.GetCurrentProcess().Id + " " + Environment.CommandLine);
+        Vox.Start(voices); Invite.Start();
         var speaker = new Thread(delegate() { foreach (byte[] x in lines.GetConsumingEnumerable()) { try { Speak(x); } catch (Exception e) { Note("line: " + e); } } });
         speaker.IsBackground = true; speaker.Start();
 
@@ -300,12 +301,13 @@ static class Relay
 
         // The rows for a line, the likeliest first: "F1#管制" (voice and the speaker's part, see Roles), "F1@1.05" (voice and
         // speed), "F1+F3" (a mix), "F1", then "F" or "M". Any row of the player's own wins over those that come with the relay.
-        static string[] Row(string[] f, string part, bool own)
+        static readonly object rowGate = new object();
+        public static string[] Row(string[] f, string part, bool own)
         {
             try
             {
                 string t = Stamp(file) + "|" + Stamp(Mine);
-                if (t != stamp) { mine = Table(Mine); map = Table(file); stamp = t; }
+                lock (rowGate) if (t != stamp) { mine = Table(Mine); map = Table(file); stamp = t; }
             }
             catch { }
             string v = f[3]; double mix; if (f[4] != "-" && f[4] != f[3] && Num(f[5], out mix) && mix > 0) v += "+" + f[4];
